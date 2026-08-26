@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fast Delivery Order — Carlsberg Britvic</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; font-size: 13px; color: #1A1A1A; background: #F7F7F7; }
+.fd-wrap { max-width: 580px; margin: 20px auto; padding-bottom: 40px; }
+.fd-header { background: #00703C; color: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; border-radius: 6px 6px 0 0; }
+.fd-header-title { font-size: 14px; font-weight: 700; }
+.fd-header-countdown { font-size: 12px; font-weight: 700; opacity: 0.95; }
+.fd-panel { background: #fff; border: 1px solid #EBEBEB; margin: 8px; border-radius: 6px; padding: 10px; }
+.fd-panel-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #00703C; margin-bottom: 8px; letter-spacing: 0.5px; }
+.fd-field { margin-bottom: 8px; }
+.fd-field label { display: block; font-size: 10px; font-weight: 700; color: #555; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.4px; }
+.fd-field input { width: 100%; padding: 7px 9px; border: 1px solid #D0D0D0; border-radius: 4px; font-size: 12px; outline: none; }
+.fd-field input:focus { border-color: #00703C; }
+.fd-input-row { display: flex; gap: 6px; }
+.fd-input-row input { flex: 1; padding: 7px 9px; border: 1px solid #D0D0D0; border-radius: 4px; font-size: 12px; outline: none; }
+.fd-input-row input:focus { border-color: #00703C; }
+.fd-btn { padding: 7px 14px; background: #00703C; color: #fff; border: none; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.fd-btn:hover { background: #005a30; }
+.fd-btn:disabled { background: #AAA; cursor: not-allowed; }
+.fd-status { margin-top: 6px; padding: 6px 9px; border-radius: 4px; font-size: 11px; display: none; }
+.fd-status.loading { background: #F5F5F5; color: #888; display: block; }
+.fd-status.error { background: #FFF0F0; color: #CC0000; border: 1px solid #FFCCCC; display: block; }
+.fd-status.warning { background: #FFF8E8; color: #7A5A00; border: 1px solid #F0D080; display: block; }
+.fd-confirmed { display: none; margin-top: 8px; }
+.fd-confirmed-row { display: flex; align-items: flex-start; gap: 8px; }
+.fd-confirmed-icon { width: 26px; height: 26px; background: #00703C; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.fd-confirmed-name { font-size: 12px; font-weight: 700; color: #00703C; }
+.fd-confirmed-meta { font-size: 10px; color: #888; margin-top: 2px; }
+.fd-change { font-size: 10px; color: #00703C; cursor: pointer; text-decoration: underline; margin-top: 4px; display: inline-block; background: none; border: none; padding: 0; }
+.fd-delivery-badge { display: inline-block; background: #00703C; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-top: 4px; }
+.fd-delivery-panel { display: none; }
+.fd-options { display: flex; gap: 5px; margin-bottom: 10px; }
+.fd-option { flex: 1; border: 2px solid #E0E0E0; border-radius: 5px; padding: 7px; cursor: pointer; transition: all 0.15s; }
+.fd-option.selected { border-color: #00703C; background: #F0F8F4; }
+.fd-option.cutoff-passed { border-color: #F0D080; background: #FFF8E8; }
+.fd-option-type { font-size: 11px; font-weight: 700; color: #1A1A1A; }
+.fd-option-detail { font-size: 9px; color: #555; margin-top: 1px; }
+.fd-option-charge { font-size: 10px; font-weight: 700; color: #00703C; margin-top: 2px; }
+.fd-option-countdown { font-size: 10px; font-weight: 700; margin-top: 3px; padding: 2px 5px; border-radius: 3px; display: inline-block; color: #0066CC; background: #E8F0FF; }
+.fd-option-countdown.urgent { color: #CC0000; background: #FFF0F0; }
+.fd-option-countdown.closed { color: #CC0000; background: #FFF0F0; }
+.fd-notice { display: none; margin-bottom: 8px; background: #FFF8E8; border: 2px solid #C8A84B; border-radius: 6px; padding: 10px 12px; font-size: 11px; color: #1A1A1A; line-height: 1.6; }
+.fd-addorder-info { background: #FFF8E8; border: 1px solid #F0D080; border-radius: 4px; padding: 7px 9px; margin-top: 6px; font-size: 11px; color: #7A5A00; display: none; line-height: 1.5; }
+.fd-addorder-info.visible { display: block; }
+.fd-addorder-proceed { margin-top: 6px; }
+.fd-addorder-proceed label { font-size: 11px; color: #1A1A1A; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.fd-addorder-proceed input[type="checkbox"] { accent-color: #00703C; width: 13px; height: 13px; }
+.fd-date-row { margin-top: 6px; }
+.fd-date-row label { display: block; font-size: 10px; font-weight: 700; color: #555; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.4px; }
+.fd-date-row input[type="date"] { width: 100%; padding: 7px 9px; border: 1px solid #D0D0D0; border-radius: 4px; font-size: 12px; outline: none; background: #fff; }
+.fd-date-row input[type="date"].normal-day { border-color: #00703C; background: #F0F8F4; }
+.fd-date-row input[type="date"].off-day { border-color: #CC0000; background: #FFF0F0; }
+.fd-date-error { font-size: 10px; color: #CC0000; margin-top: 3px; display: none; }
+.fd-normal-day-msg { display: none; margin-top: 6px; background: #F0F8F4; border: 2px solid #00703C; border-radius: 6px; padding: 8px 10px; font-size: 11px; color: #1A1A1A; }
+.fd-normal-day-msg.visible { display: block; }
+.fd-offday-msg { display: none; margin-top: 6px; background: #FFF0F0; border: 3px solid #CC0000; border-radius: 6px; padding: 10px 12px; }
+.fd-offday-msg.visible { display: block; }
+.fd-offday-title { font-size: 12px; font-weight: 700; color: #CC0000; margin-bottom: 4px; text-transform: uppercase; }
+.fd-offday-body { font-size: 11px; color: #1A1A1A; line-height: 1.5; margin-bottom: 8px; }
+.fd-offday-check { display: flex; align-items: flex-start; gap: 8px; background: #fff; border: 1px solid #FFCCCC; border-radius: 4px; padding: 8px; }
+.fd-offday-check input[type="checkbox"] { width: 15px; height: 15px; margin-top: 1px; accent-color: #CC0000; cursor: pointer; flex-shrink: 0; }
+.fd-offday-check label { font-size: 11px; color: #1A1A1A; line-height: 1.4; font-weight: 600; }
+.fd-instructions { margin-top: 8px; }
+.fd-instructions label { display: block; font-size: 10px; font-weight: 700; color: #555; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.4px; }
+.fd-instructions textarea { width: 100%; padding: 7px 9px; border: 1px solid #D0D0D0; border-radius: 4px; font-size: 12px; outline: none; resize: vertical; min-height: 50px; }
+.fd-tabs { display: flex; background: #fff; border-bottom: 2px solid #E8E8E8; overflow-x: auto; margin: 0 8px; }
+.fd-tab { padding: 7px 10px; font-size: 11px; font-weight: 600; color: #666; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.fd-tab:hover { color: #00703C; }
+.fd-tab.active { color: #00703C; border-bottom-color: #00703C; }
+.fd-search-area { background: #fff; padding: 8px 10px; border-bottom: 1px solid #EBEBEB; margin: 0 8px; }
+.fd-search-wrap { position: relative; }
+.fd-search-wrap input { width: 100%; padding: 8px 10px; border: 2px solid #00703C; border-radius: 4px; font-size: 12px; outline: none; background: #F0F8F4; }
+.fd-search-wrap input:focus { border-color: #005a30; background: #fff; box-shadow: 0 0 0 3px rgba(0,112,60,0.15); }
+.fd-dropdown { position: absolute; top: calc(100% + 3px); left: 0; right: 0; background: #fff; border: 1px solid #D0D0D0; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); max-height: 200px; overflow-y: auto; z-index: 999; display: none; }
+.fd-dropdown.open { display: block; }
+.fd-dropdown-item { padding: 8px 10px; cursor: pointer; border-bottom: 1px solid #F5F5F5; font-size: 12px; font-weight: 600; color: #1A1A1A; }
+.fd-dropdown-item:hover { background: #F0F8F4; }
+.fd-dropdown-empty { padding: 10px; text-align: center; color: #AAA; font-size: 11px; }
+.fd-add-row { display: none; align-items: center; gap: 6px; margin-top: 6px; background: #F0F8F4; border: 1px solid #B3DEC8; border-radius: 4px; padding: 6px 8px; }
+.fd-add-row.visible { display: flex; }
+.fd-sel-name { flex: 1; font-size: 11px; font-weight: 600; color: #00703C; }
+.fd-qty { width: 50px; padding: 4px 6px; border: 1px solid #D0D0D0; border-radius: 3px; font-size: 12px; font-weight: 700; text-align: center; outline: none; }
+.fd-qty:focus { border-color: #00703C; }
+.fd-add-btn { padding: 5px 12px; background: #00703C; color: #fff; border: none; border-radius: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.fd-add-btn:hover { background: #005a30; }
+.fd-cancel-btn { padding: 5px 8px; background: none; border: 1px solid #D0D0D0; border-radius: 3px; font-size: 11px; color: #888; cursor: pointer; }
+.fd-order-section { background: #fff; margin: 6px 8px 0; }
+.fd-order-header { padding: 6px 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #00703C; border-bottom: 1px solid #EBEBEB; display: flex; align-items: center; justify-content: space-between; }
+.fd-order-count { background: #C8A84B; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; }
+.fd-order-empty { padding: 12px; text-align: center; color: #BBB; font-size: 11px; }
+.fd-order-item { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #F5F5F5; }
+.fd-order-item:hover { background: #FAFAFA; }
+.fd-oi-name { flex: 1; font-size: 11px; font-weight: 600; color: #1A1A1A; }
+.fd-oi-qty-wrap { display: flex; align-items: center; gap: 3px; background: #F5F5F5; border-radius: 3px; padding: 2px 5px; }
+.fd-oi-qty-btn { width: 18px; height: 18px; border: none; background: #fff; border-radius: 2px; font-size: 13px; font-weight: 700; color: #00703C; cursor: pointer; }
+.fd-oi-qty { font-size: 12px; font-weight: 700; min-width: 18px; text-align: center; }
+.fd-oi-remove { background: none; border: none; color: #CC0000; font-size: 13px; cursor: pointer; opacity: 0.5; padding: 0 2px; }
+.fd-oi-remove:hover { opacity: 1; }
+.fd-summary { background: #F0F8F4; border: 1px solid #B3DEC8; border-radius: 5px; margin: 8px; padding: 8px; display: none; }
+.fd-summary-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #00703C; margin-bottom: 5px; letter-spacing: 0.5px; }
+.fd-summary-row { display: flex; justify-content: space-between; font-size: 11px; padding: 3px 0; border-bottom: 1px solid #D8EFE4; }
+.fd-summary-row:last-child { border-bottom: none; }
+.fd-summary-label { color: #555; }
+.fd-summary-value { font-weight: 600; color: #1A1A1A; }
+.fd-confirm-section { background: #fff; margin: 8px; border-radius: 5px; border: 1px solid #EBEBEB; padding: 10px; display: none; }
+.fd-confirm-check { display: flex; align-items: flex-start; gap: 8px; }
+.fd-confirm-check input[type="checkbox"] { width: 14px; height: 14px; margin-top: 2px; accent-color: #00703C; cursor: pointer; flex-shrink: 0; }
+.fd-confirm-check label { font-size: 11px; color: #1A1A1A; line-height: 1.4; }
+.fd-submit { width: 100%; margin-top: 10px; padding: 11px; background: #AAA; color: #fff; border: none; border-radius: 4px; font-size: 13px; font-weight: 700; cursor: not-allowed; transition: background 0.2s; }
+.fd-submit.active { background: #00703C; cursor: pointer; }
+.fd-submit.active:hover { background: #005a30; }
+.fd-submit.depot-pending { background: #C8A84B; cursor: pointer; }
+.fd-confirmation { display: none; background: #fff; margin: 8px; border-radius: 5px; border: 1px solid #B3DEC8; padding: 20px; text-align: center; }
+.fd-conf-icon { width: 50px; height: 50px; background: #00703C; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; font-weight: 700; margin: 0 auto 12px; }
+.fd-conf-icon.pending { background: #C8A84B; }
+.fd-conf-title { font-size: 16px; font-weight: 700; color: #00703C; margin-bottom: 8px; }
+.fd-conf-title.pending { color: #7A5A00; }
+.fd-conf-ref { font-size: 12px; background: #F5F5F5; border-radius: 3px; padding: 6px 12px; display: inline-block; margin-bottom: 12px; color: #555; }
+.fd-conf-items { text-align: left; background: #F0F8F4; border-radius: 4px; padding: 10px 12px; margin: 10px 0; font-size: 12px; color: #1A1A1A; line-height: 1.8; white-space: pre-line; }
+.fd-conf-msg { font-size: 12px; color: #555; line-height: 1.6; }
+.fd-loading { padding: 14px; text-align: center; color: #888; font-size: 11px; display: none; }
+.fd-spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid #D0D0D0; border-top-color: #00703C; border-radius: 50%; animation: fdspin 0.7s linear infinite; vertical-align: middle; margin-right: 5px; }
+@keyframes fdspin { to { transform: rotate(360deg); } }
+.fd-status-bar { padding: 7px 10px; font-size: 11px; background: #F0F8F4; border-top: 1px solid #B3DEC8; color: #00703C; margin: 0 8px; display: none; border-radius: 0 0 4px 4px; }
+.fd-status-bar.visible { display: block; }
+.fd-status-bar.warning { background: #FFF8E8; border-top-color: #F0D080; color: #7A5A00; }
+</style>
+</head>
+<body>
+<div class="fd-wrap">
+  <div class="fd-header">
+    <span class="fd-header-title">Carlsberg Britvic — Fast Delivery Order</span>
+    <span class="fd-header-countdown" id="fd-countdown"></span>
+  </div>
+  <div class="fd-panel" id="fd-account-panel">
+    <div class="fd-panel-title">Step 1 — Your details</div>
+    <div class="fd-field">
+      <label for="fd-name">Name of person placing this order</label>
+      <input type="text" id="fd-name" placeholder="Enter your full name..." autocomplete="off"/>
+    </div>
+    <div class="fd-field">
+      <label for="fd-postcode">Delivery postcode</label>
+      <input type="text" id="fd-postcode" placeholder="Enter your delivery postcode..." autocomplete="off" style="text-transform:uppercase;"/>
+    </div>
+    <div class="fd-field">
+      <label for="fd-account">Account number</label>
+      <div class="fd-input-row">
+        <input type="text" id="fd-account" placeholder="Enter your account number..." autocomplete="off"/>
+        <button class="fd-btn" id="fd-confirm-btn">Confirm</button>
+      </div>
+    </div>
+    <div class="fd-status" id="fd-account-status"></div>
+    <div class="fd-confirmed" id="fd-confirmed">
+      <div class="fd-confirmed-row">
+        <div class="fd-confirmed-icon">OK</div>
+        <div>
+          <div class="fd-confirmed-name" id="fd-confirmed-name"></div>
+          <div class="fd-confirmed-meta" id="fd-confirmed-meta"></div>
+          <div id="fd-confirmed-day"></div>
+        </div>
+      </div>
+      <button class="fd-change" id="fd-change-btn">Change details</button>
+    </div>
+  </div>
+  <div class="fd-panel fd-delivery-panel" id="fd-delivery-panel">
+    <div class="fd-panel-title">Step 2 — Choose delivery</div>
+    <div class="fd-options">
+      <div class="fd-option selected" id="fd-opt-nextday">
+        <div class="fd-option-type">Next Day</div>
+        <div class="fd-option-detail">Before 5:00pm</div>
+        <div class="fd-option-charge">£40.00</div>
+        <div class="fd-option-countdown" id="fd-nd-countdown"></div>
+      </div>
+      <div class="fd-option" id="fd-opt-sameday">
+        <div class="fd-option-type">Same Day</div>
+        <div class="fd-option-detail">Before 3:00pm</div>
+        <div class="fd-option-charge">£40.00</div>
+        <div class="fd-option-countdown" id="fd-sd-countdown"></div>
+      </div>
+      <div class="fd-option" id="fd-opt-addorder">
+        <div class="fd-option-type">Add to Order</div>
+        <div class="fd-option-detail">11am day prior</div>
+        <div class="fd-option-charge">No charge</div>
+        <div class="fd-option-countdown" id="fd-ao-countdown"></div>
+      </div>
+    </div>
+    <div class="fd-notice" id="fd-notice"><strong style="color:#7A5A00;">Same Day and Next Day Fast Delivery</strong><br/><br/>Same Day and Next Day Fast Delivery is currently available to selected customers only. If you are unsure whether this applies to your account, please contact your <strong>Customer Development Manager</strong> in the first instance.<br/><br/>You are welcome to submit a request and our team will be in touch to advise. All orders are subject to availability and our standard terms and conditions.</div>
+    <div class="fd-addorder-info" id="fd-addorder-info">
+      <strong>Cut-off time has passed.</strong> If you'd like to proceed, we can raise a request to the depot to check availability for your next delivery.
+      <div class="fd-addorder-proceed"><label><input type="checkbox" id="fd-ao-override"/> Proceed and request depot availability</label></div>
+    </div>
+    <div class="fd-date-row">
+      <label for="fd-date">Requested delivery date</label>
+      <input type="date" id="fd-date"/>
+      <div class="fd-date-error" id="fd-date-error"></div>
+    </div>
+    <div class="fd-normal-day-msg" id="fd-normal-day-msg"></div>
+    <div class="fd-offday-msg" id="fd-offday-msg">
+      <div class="fd-offday-title">Off-day delivery requested</div>
+      <div class="fd-offday-body" id="fd-offday-body"></div>
+      <div class="fd-offday-check">
+        <input type="checkbox" id="fd-offday-confirm"/>
+        <label for="fd-offday-confirm">I have been advised that this is an off-day delivery request and that it will need to be reviewed and approved before it can be confirmed.</label>
+      </div>
+    </div>
+    <div class="fd-instructions">
+      <label for="fd-instructions">Special instructions (optional)</label>
+      <textarea id="fd-instructions" placeholder="Any access notes, delivery instructions, or anything else our driver needs to know..."></textarea>
+    </div>
+  </div>
+  <div id="fd-product-section" style="display:none;">
+    <div class="fd-tabs">
+      <div class="fd-tab active" data-cat="all">All</div>
+      <div class="fd-tab" data-cat="draught">Draught</div>
+      <div class="fd-tab" data-cat="cask">Cask</div>
+      <div class="fd-tab" data-cat="cider">Cider</div>
+      <div class="fd-tab" data-cat="wine">Wine</div>
+      <div class="fd-tab" data-cat="spirits">Spirits</div>
+      <div class="fd-tab" data-cat="soft_drink">Softs</div>
+      <div class="fd-tab" data-cat="packaged">Packaged</div>
+    </div>
+    <div class="fd-search-area">
+      <div class="fd-search-wrap" id="fd-search-wrap">
+        <input type="text" id="fd-search" placeholder="Search products..." autocomplete="off"/>
+        <div class="fd-dropdown" id="fd-dropdown"></div>
+      </div>
+      <div class="fd-add-row" id="fd-add-row">
+        <div class="fd-sel-name" id="fd-sel-name"></div>
+        <input type="number" class="fd-qty" id="fd-qty" value="1" min="1" max="999"/>
+        <button class="fd-add-btn" id="fd-add-btn">Add</button>
+        <button class="fd-cancel-btn" id="fd-cancel-btn">Cancel</button>
+      </div>
+    </div>
+    <div class="fd-loading" id="fd-loading"><span class="fd-spinner"></span> Loading products...</div>
+  </div>
+  <div class="fd-order-section" id="fd-order-section" style="display:none;">
+    <div class="fd-order-header">Your order <span class="fd-order-count" id="fd-order-count">0</span></div>
+    <div id="fd-order-items"><div class="fd-order-empty">No products added yet.</div></div>
+  </div>
+  <div class="fd-summary" id="fd-summary"></div>
+  <div class="fd-confirm-section" id="fd-confirm-section">
+    <div class="fd-confirm-check">
+      <input type="checkbox" id="fd-confirm-checkbox"/>
+      <label for="fd-confirm-checkbox">I have checked my order and confirm that the products and quantities listed above are correct and ready to be processed.</label>
+    </div>
+    <button class="fd-submit" id="fd-submit" disabled>Submit my order</button>
+  </div>
+  <div class="fd-confirmation" id="fd-confirmation">
+    <div class="fd-conf-icon" id="fd-conf-icon">OK</div>
+    <div class="fd-conf-title" id="fd-conf-title">Order received</div>
+    <div class="fd-conf-ref" id="fd-conf-ref"></div>
+    <div class="fd-conf-items" id="fd-conf-items"></div>
+    <div class="fd-conf-msg" id="fd-conf-msg">Your Fast Delivery order has been received and is being processed by our team.<br><br>You will receive an email confirmation shortly. To make changes or ask a question, reply to that email or continue this conversation in chat. If urgent, call us on <strong>0800 587 0773</strong>.</div>
+  </div>
+  <div class="fd-status-bar" id="fd-status-bar"></div>
+</div>
+<script>
+(function(){
+var SUBDOMAIN='carlsbergmarstons';
+var TICKET_FORM_ID=38577067428893;
+var FIELD_DELIVERY_TYPE=38577131091869;
+var FIELD_DELIVERY_DATE=38577148149149;
+var FIELD_SPECIAL_INSTRUCTIONS=38576665600797;
+var allProducts=[];var orderItems=[];var activeCategory='all';var selectedProduct=null;var searchTimeout=null;var accountValidated=false;var validatedAccount=null;var accountDetailsRecord=null;var selectedDelivery='next_day';var countdownInterval=null;var orderTimestamp=null;var addOrderCutoffPassed=false;var addOrderOverride=false;var isOffDay=false;var isQualifyingCustomer=false;var currentUser=null;
+var brandAliases={'carlsberg':['carlsberg pilsner','carlsberg export','carlsberg non','carlsberg special'],'brooklyn':['brooklyn lager','brooklyn pilsner'],'moretti':['birra moretti','moretti'],'stella':['stella artois'],'guinness':['guinness draught','guinness original','guinness 0.0'],'madri':['madri excepcional'],'fosters':['fosters'],'carling':['carling'],'doom bar':['doom bar'],'strongbow':['strongbow dark','strongbow original','strongbow strawberry'],'heineken':['heineken'],'peroni':['peroni azzurro','birra poretti','poretti'],'san miguel':['san miguel'],'corona':['corona extra'],'budweiser':['budweiser'],'amstel':['amstel lager'],'coors':['coors'],'wainwright':['wainwright golden','wainwright amber'],'hobgoblin':['hobgoblin gold','hobgoblin ruby','hobgoblin ipa'],'thwaites':['thwaites smooth','thwaites'],'camden':['camden pale','camden stout','camden hells'],'neck oil':['neck oil'],'london pride':['london pride','fullers london pride'],'ghost ship':['ghost ship','adnams ghost ship'],'landlord':['landlord','timothy taylors landlord'],'thatchers':['thatchers gold','thatchers juicy'],'aspall':['aspall cyder'],'rekorderlig':['rekorderlig'],'kopparberg':['kopparberg mixed','kopparberg strawberry','kopparberg pear'],'magners':['magners original','magners dark'],'bulmers':['bulmers original','bulmers red'],'pepsi':['pepsi max','pepsi cola','diet pepsi'],'coke':['coca cola','diet coke','coca-cola'],'fentimans':['fentimans'],'red bull':['red bull'],'fever tree':['fever-tree','fever tree'],'britvic':['britvic'],'7up':['7up zero','7up free'],'j2o':['j2o'],'schweppes':['schweppes'],'smirnoff':['smirnoff red','smirnoff vodka'],'gordons':['gordons gin','gordons pink'],'tanqueray':['tanqueray gin','tanqueray no10'],'bacardi':['bacardi blanca','bacardi spiced','bacardi oro'],'captain morgan':['captain morgan'],'jack daniels':['jack daniels'],'jameson':['jameson irish'],'baileys':['baileys irish'],'prosecco':['prosecco','spumante'],'gin':['gin'],'vodka':['vodka'],'rum':['rum'],'whisky':['whisky','whiskey','scotch'],'lager':['lager','pilsner'],'cask':['cask'],'keg':['keg'],'water':['water'],'wine':['wine'],'cider':['cider']};
+window.addEventListener('DOMContentLoaded',function(){checkAuth();startCountdowns();setDefaultDate();bindEvents();});
+function checkAuth(){
+  fetch('https://'+SUBDOMAIN+'.zendesk.com/api/v2/users/me.json',{credentials:'include'}).then(function(r){
+    if(r.status===401||r.status===403){window.location.href='https://'+SUBDOMAIN+'.zendesk.com/hc/en-gb/signin?return_to='+encodeURIComponent(window.location.href);return;}
+    return r.json();
+  }).then(function(data){
+    if(!data||!data.user)return;
+    currentUser=data.user;
+    if(currentUser.name)document.getElementById('fd-name').value=currentUser.name;
+  }).catch(function(){});
+}
+function setDefaultDate(){var d=new Date();d.setDate(d.getDate()+1);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);var min=d.toISOString().split('T')[0];var el=document.getElementById('fd-date');el.min=min;el.value=min;}
+function startCountdowns(){updateCountdowns();countdownInterval=setInterval(updateCountdowns,60000);}
+function updateCountdowns(){
+  var now=new Date();var totalMins=now.getHours()*60+now.getMinutes();
+  function txt(cutoff){var left=cutoff-totalMins;if(left<=0)return null;var h=Math.floor(left/60);var m=left%60;return{text:h>0?h+'h '+m+'m left':m+'m left',urgent:left<=60};}
+  var sd=txt(15*60);var nd=txt(17*60);
+  var sdEl=document.getElementById('fd-sd-countdown');var ndEl=document.getElementById('fd-nd-countdown');var hEl=document.getElementById('fd-countdown');
+  if(sd){sdEl.textContent=sd.text;sdEl.className='fd-option-countdown'+(sd.urgent?' urgent':'');hEl.textContent='Same day: '+sd.text;}else{sdEl.textContent='Closed today';sdEl.className='fd-option-countdown closed';hEl.textContent='';}
+  if(nd){ndEl.textContent=nd.text;ndEl.className='fd-option-countdown'+(nd.urgent?' urgent':'');}else{ndEl.textContent='Closed today';ndEl.className='fd-option-countdown closed';}
+  updateAddOrderCountdown();
+}
+function getNextDeliveryDate(dayName){if(!dayName)return null;var days={'monday':1,'tuesday':2,'wednesday':3,'thursday':4,'friday':5,'saturday':6,'sunday':0};var target=days[dayName.toLowerCase().trim()];if(target===undefined)return null;var now=new Date();var result=new Date(now);result.setHours(0,0,0,0);var diff=(target-result.getDay()+7)%7;if(diff===0)diff=7;result.setDate(result.getDate()+diff);return result;}
+function updateAddOrderCountdown(){
+  var el=document.getElementById('fd-ao-countdown');var infoEl=document.getElementById('fd-addorder-info');
+  if(!accountDetailsRecord){el.textContent='Confirm account';el.className='fd-option-countdown';addOrderCutoffPassed=false;return;}
+  var deliveryDay=accountDetailsRecord.custom_object_fields.delivery_day_||'';var nextDelivery=getNextDeliveryDate(deliveryDay);
+  if(!nextDelivery){el.textContent='No day set';el.className='fd-option-countdown';return;}
+  var cutoff=new Date(nextDelivery);cutoff.setDate(cutoff.getDate()-1);cutoff.setHours(11,0,0,0);
+  var now=new Date();var msLeft=cutoff-now;
+  if(msLeft<=0){addOrderCutoffPassed=true;el.textContent='Cut-off passed';el.className='fd-option-countdown closed';document.getElementById('fd-opt-addorder').classList.add('cutoff-passed');if(selectedDelivery==='add_order')infoEl.classList.add('visible');}
+  else{addOrderCutoffPassed=false;document.getElementById('fd-opt-addorder').classList.remove('cutoff-passed');infoEl.classList.remove('visible');var totalMinsLeft=Math.floor(msLeft/60000);var h=Math.floor(totalMinsLeft/60);var m=totalMinsLeft%60;var timeText=h>0?h+'h '+m+'m left':m+'m left';var cutoffDay=cutoff.toDateString();var today=now.toDateString();var tomorrow=new Date(now);tomorrow.setDate(tomorrow.getDate()+1);var prefix=cutoffDay===today?'Today 11am: ':(cutoffDay===tomorrow.toDateString()?'Tomorrow 11am: ':cutoff.toLocaleDateString('en-GB',{weekday:'short'})+' 11am: ');el.textContent=prefix+timeText;el.className='fd-option-countdown'+(totalMinsLeft<=60?' urgent':'');}
+}
+function getDayName(dateStr){if(!dateStr)return'';var d=new Date(dateStr+'T12:00:00');return d.toLocaleDateString('en-GB',{weekday:'long'}).toLowerCase();}
+function checkDeliveryDay(){
+  var dateEl=document.getElementById('fd-date');var val=dateEl.value;
+  var normalMsg=document.getElementById('fd-normal-day-msg');var offMsg=document.getElementById('fd-offday-msg');var offConfirm=document.getElementById('fd-offday-confirm');
+  if(!val||!accountDetailsRecord){normalMsg.classList.remove('visible');offMsg.classList.remove('visible');dateEl.className='';isOffDay=false;return;}
+  var scheduledDay=(accountDetailsRecord.custom_object_fields.delivery_day_||'').toLowerCase().trim();var selectedDay=getDayName(val);
+  if(!scheduledDay){normalMsg.classList.remove('visible');offMsg.classList.remove('visible');dateEl.className='';isOffDay=false;return;}
+  if(selectedDay===scheduledDay){isOffDay=false;dateEl.className='normal-day';normalMsg.classList.add('visible');offMsg.classList.remove('visible');offConfirm.checked=false;normalMsg.textContent=scheduledDay.charAt(0).toUpperCase()+scheduledDay.slice(1)+' is your scheduled delivery day. Your order will follow the normal delivery route.';}
+  else{isOffDay=true;dateEl.className='off-day';normalMsg.classList.remove('visible');offMsg.classList.add('visible');offConfirm.checked=false;document.getElementById('fd-offday-body').textContent='You have selected '+selectedDay.charAt(0).toUpperCase()+selectedDay.slice(1)+' but your scheduled delivery day is '+scheduledDay.charAt(0).toUpperCase()+scheduledDay.slice(1)+'. Off-day deliveries are not guaranteed and must be reviewed and approved by the depot before they can be confirmed. Please tick the box below to confirm you have been advised of this.';}
+  updateSubmitButton();
+}
+function getTimestamp(){var now=new Date();return now.toLocaleDateString('en-GB')+' '+now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+function normalisePostcode(pc){return(pc||'').replace(/\s+/g,'').toUpperCase();}
+function deliveryCharge(){return(selectedDelivery==='next_day'||selectedDelivery==='same_day')?'£40.00':'No charge';}
+function deliveryChargeCSV(){return(selectedDelivery==='next_day'||selectedDelivery==='same_day')?'40.00':'0.00';}
+function bindEvents(){
+  document.getElementById('fd-confirm-btn').addEventListener('click',validateAccount);
+  document.getElementById('fd-account').addEventListener('keydown',function(e){if(e.key==='Enter')validateAccount();});
+  document.getElementById('fd-change-btn').addEventListener('click',changeAccount);
+  document.getElementById('fd-opt-nextday').addEventListener('click',function(){selectDelivery('next_day');});
+  document.getElementById('fd-opt-sameday').addEventListener('click',function(){selectDelivery('same_day');});
+  document.getElementById('fd-opt-addorder').addEventListener('click',function(){selectDelivery('add_order');});
+  document.getElementById('fd-ao-override').addEventListener('change',function(){addOrderOverride=this.checked;updateSubmitButton();});
+  document.getElementById('fd-offday-confirm').addEventListener('change',updateSubmitButton);
+  document.getElementById('fd-date').addEventListener('change',function(){validateDate();checkDeliveryDay();resetConfirm();updateSummary();});
+  document.getElementById('fd-confirm-checkbox').addEventListener('change',updateSubmitButton);
+  document.getElementById('fd-submit').addEventListener('click',function(){if(!this.disabled)submitOrder();});
+  document.getElementById('fd-search').addEventListener('input',onSearch);
+  document.getElementById('fd-search').addEventListener('focus',onSearchFocus);
+  document.getElementById('fd-add-btn').addEventListener('click',confirmAdd);
+  document.getElementById('fd-cancel-btn').addEventListener('click',cancelAdd);
+  document.getElementById('fd-postcode').addEventListener('input',function(){this.value=this.value.toUpperCase();});
+  document.querySelectorAll('.fd-tab').forEach(function(tab){tab.addEventListener('click',function(){setTab(tab);});});
+  document.addEventListener('click',function(e){if(!document.getElementById('fd-search-wrap').contains(e.target))closeDropdown();});
+}
+function validateAccount(){
+  var accountNumber=document.getElementById('fd-account').value.trim();
+  var requesterName=document.getElementById('fd-name').value.trim();
+  var requesterPostcode=document.getElementById('fd-postcode').value.trim().toUpperCase();
+  if(!requesterName){showAccountStatus('error','Please enter the name of the person placing this order.');return;}
+  if(!requesterPostcode){showAccountStatus('error','Please enter your delivery postcode.');return;}
+  if(!accountNumber){showAccountStatus('error','Please enter your account number.');return;}
+  showAccountStatus('loading','Looking up your account...');
+  document.getElementById('fd-confirm-btn').disabled=true;
+  Promise.all([
+    fetch('https://'+SUBDOMAIN+'.zendesk.com/api/v2/custom_objects/fdcustomeraccount/records/search?query='+encodeURIComponent(accountNumber),{credentials:'include'}).then(function(r){return r.json();}).catch(function(){return{custom_object_records:[]};}),
+    fetch('https://'+SUBDOMAIN+'.zendesk.com/api/v2/custom_objects/account_details/records/search?query='+encodeURIComponent(accountNumber),{credentials:'include'}).then(function(r){return r.json();}).catch(function(){return{custom_object_records:[]};})
+  ]).then(function(results){
+    var fdRecords=results[0].custom_object_records||[];var adRecords=results[1].custom_object_records||[];
+    var fdMatch=null;fdRecords.forEach(function(r){if(r.custom_object_fields.account_number===accountNumber)fdMatch=r;});
+    var adMatch=null;adRecords.forEach(function(r){if(r.custom_object_fields.ship_to_number===accountNumber)adMatch=r;});
+    if(!fdMatch&&!adMatch){showAccountStatus('error','Account not found. Please check your account number and try again, or contact your Sales Development Manager.');document.getElementById('fd-confirm-btn').disabled=false;return;}
+    if(fdMatch){validatedAccount=Object.assign({},fdMatch.custom_object_fields);validatedAccount.record_id=fdMatch.id;validatedAccount.name=fdMatch.name||'';}
+    else{validatedAccount={account_number:accountNumber,name:adMatch.name||'',record_id:adMatch.id};}
+    validatedAccount.requester_name=requesterName;
+    if(adMatch)accountDetailsRecord=adMatch;
+    var accountPostcode='';
+    if(adMatch&&adMatch.custom_object_fields.postcode)accountPostcode=normalisePostcode(adMatch.custom_object_fields.postcode);
+    else if(fdMatch&&fdMatch.custom_object_fields.delivery_postcode)accountPostcode=normalisePostcode(fdMatch.custom_object_fields.delivery_postcode);
+    if(accountPostcode&&normalisePostcode(requesterPostcode)!==accountPostcode){showAccountStatus('warning','Postcode does not match our records. This order will be flagged for manual review.');validatedAccount.postcode_mismatch=true;}
+    else{validatedAccount.postcode_mismatch=false;document.getElementById('fd-account-status').style.display='none';}
+    isQualifyingCustomer=fdMatch!==null;
+    accountValidated=true;
+    showAccountConfirmed(validatedAccount);
+    document.getElementById('fd-delivery-panel').style.display='block';
+    updateAddOrderCountdown();
+    checkDeliveryDay();
+    loadProducts();
+  }).catch(function(){showAccountStatus('error','Could not look up account. Please try again or call us on 0800 587 0773.');document.getElementById('fd-confirm-btn').disabled=false;});
+}
+function showAccountConfirmed(account){
+  document.getElementById('fd-account-status').style.display='none';
+  document.getElementById('fd-confirmed').style.display='block';
+  document.getElementById('fd-confirmed-name').textContent=account.name||'Your venue';
+  var depot=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.depot_||''):'';
+  var shipTo=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.ship_to_number||''):'';
+  var timeStart=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.time_window_start||''):'';
+  var timeEnd=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.time_window_end||''):'';
+  var timeWindow=timeStart?timeStart.substring(0,5)+(timeEnd?' - '+timeEnd.substring(0,5):''):'';
+  var metaParts=[];if(depot)metaParts.push(depot);if(shipTo)metaParts.push('Ship-to: '+shipTo);if(timeWindow)metaParts.push('Window: '+timeWindow);
+  document.getElementById('fd-confirmed-meta').textContent=metaParts.join(' | ');
+  var deliveryDay=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.delivery_day_||''):'';
+  var ddEl=document.getElementById('fd-confirmed-day');
+  if(deliveryDay){ddEl.innerHTML='<span class="fd-delivery-badge">Scheduled delivery: '+deliveryDay+'</span>';}else{ddEl.innerHTML='';}
+  document.getElementById('fd-account-panel').style.background=account.postcode_mismatch?'#FFF8E8':'#F0F8F4';
+  document.getElementById('fd-account-panel').style.borderColor=account.postcode_mismatch?'#F0D080':'#B3DEC8';
+}
+function showAccountStatus(type,msg){var el=document.getElementById('fd-account-status');el.style.display='block';el.className='fd-status '+type;el.textContent=msg;}
+function changeAccount(){
+  accountValidated=false;validatedAccount=null;accountDetailsRecord=null;allProducts=[];orderItems=[];selectedDelivery='next_day';orderTimestamp=null;addOrderCutoffPassed=false;addOrderOverride=false;isOffDay=false;isQualifyingCustomer=false;
+  document.getElementById('fd-account').value='';document.getElementById('fd-name').value='';document.getElementById('fd-postcode').value='';
+  document.getElementById('fd-confirmed').style.display='none';document.getElementById('fd-account-status').style.display='none';
+  document.getElementById('fd-account-panel').style.background='#fff';document.getElementById('fd-account-panel').style.borderColor='#EBEBEB';
+  document.getElementById('fd-confirm-btn').disabled=false;
+  document.getElementById('fd-delivery-panel').style.display='none';
+  document.getElementById('fd-product-section').style.display='none';
+  document.getElementById('fd-order-section').style.display='none';
+  document.getElementById('fd-confirm-section').style.display='none';
+  document.getElementById('fd-summary').style.display='none';
+  document.getElementById('fd-confirmation').style.display='none';
+  document.getElementById('fd-addorder-info').classList.remove('visible');
+  document.getElementById('fd-ao-override').checked=false;
+  document.getElementById('fd-normal-day-msg').classList.remove('visible');
+  document.getElementById('fd-offday-msg').classList.remove('visible');
+  document.getElementById('fd-offday-confirm').checked=false;
+  document.getElementById('fd-date').className='';
+  document.getElementById('fd-notice').style.display='none';
+  document.getElementById('fd-opt-nextday').classList.add('selected');
+  document.getElementById('fd-opt-sameday').classList.remove('selected');
+  document.getElementById('fd-opt-addorder').classList.remove('selected');
+  resetConfirm();renderOrder();setDefaultDate();
+}
+function selectDelivery(type){
+  selectedDelivery=type;
+  document.getElementById('fd-opt-nextday').classList.toggle('selected',type==='next_day');
+  document.getElementById('fd-opt-sameday').classList.toggle('selected',type==='same_day');
+  document.getElementById('fd-opt-addorder').classList.toggle('selected',type==='add_order');
+  var infoEl=document.getElementById('fd-addorder-info');
+  if(type==='add_order'&&addOrderCutoffPassed)infoEl.classList.add('visible');else infoEl.classList.remove('visible');
+  var noticeEl=document.getElementById('fd-notice');
+  noticeEl.style.display=(!isQualifyingCustomer&&(type==='next_day'||type==='same_day'))?'block':'none';
+  resetConfirm();updateSummary();updateSubmitButton();
+}
+function validateDate(){
+  var val=document.getElementById('fd-date').value;var errorEl=document.getElementById('fd-date-error');
+  if(!val){errorEl.style.display='block';errorEl.textContent='Please select a delivery date.';return false;}
+  var selected=new Date(val);var today=new Date();today.setHours(0,0,0,0);
+  if(selected<=today){errorEl.style.display='block';errorEl.textContent='Please select a future date.';return false;}
+  if(selected.getDay()===0||selected.getDay()===6){errorEl.style.display='block';errorEl.textContent='We deliver Monday to Friday only.';return false;}
+  errorEl.style.display='none';return true;
+}
+function updateSubmitButton(){
+  var btn=document.getElementById('fd-submit');
+  var checked=document.getElementById('fd-confirm-checkbox').checked;
+  var hasItems=orderItems.length>0;var dateValid=validateDate();
+  var offDayOk=!isOffDay||document.getElementById('fd-offday-confirm').checked;
+  if(selectedDelivery==='add_order'&&addOrderCutoffPassed&&!addOrderOverride){btn.disabled=true;btn.classList.remove('active','depot-pending');return;}
+  if(checked&&hasItems&&dateValid&&offDayOk){
+    btn.disabled=false;
+    if(selectedDelivery==='add_order'&&addOrderCutoffPassed&&addOrderOverride){btn.classList.remove('active');btn.classList.add('depot-pending');btn.textContent='Request depot availability';}
+    else{btn.classList.add('active');btn.classList.remove('depot-pending');btn.textContent='Submit my order';}
+  }else{btn.disabled=true;btn.classList.remove('active','depot-pending');btn.textContent='Submit my order';}
+}
+function loadProducts(){
+  document.getElementById('fd-product-section').style.display='block';showLoading(true);
+  function fetchAll(url,collected){
+    collected=collected||[];
+    return fetch(url,{credentials:'include'}).then(function(r){return r.json();}).then(function(data){
+      collected=collected.concat(data.custom_object_records||[]);
+      if(data.meta&&data.meta.has_more&&data.links&&data.links.next)return fetchAll(data.links.next,collected);
+      return collected;
+    });
+  }
+  fetchAll('https://'+SUBDOMAIN+'.zendesk.com/api/v2/custom_objects/cb_product/records?page[size]=100').then(function(allRecords){
+    var seenSkus={};allProducts=[];
+    allRecords.forEach(function(p){
+      var sku=p.custom_object_fields.sku||p.id;var name=p.name||p.custom_object_fields.name||'';
+      if(!name||name.length<3)return;if(seenSkus[sku])return;seenSkus[sku]=true;
+      var nl=name.toLowerCase();var cat=p.custom_object_fields.category||'';
+      if(!cat){
+        if(nl.indexOf('keg')!==-1||nl.indexOf('dmm')!==-1)cat=nl.indexOf('cider')!==-1?'cider':'draught';
+        else if(nl.indexOf('cask')!==-1)cat='cask';
+        else if(nl.indexOf('cider')!==-1)cat='cider';
+        else if(nl.indexOf('gin')!==-1||nl.indexOf('vodka')!==-1||nl.indexOf('rum')!==-1||nl.indexOf('whisky')!==-1||nl.indexOf('whiskey')!==-1||nl.indexOf('brandy')!==-1||nl.indexOf('tequila')!==-1||nl.indexOf('liqueur')!==-1||nl.indexOf('sambuca')!==-1||nl.indexOf('amaretto')!==-1)cat='spirits';
+        else if(nl.indexOf('wine')!==-1||nl.indexOf('prosecco')!==-1||nl.indexOf('champagne')!==-1||nl.indexOf('merlot')!==-1||nl.indexOf('chardonnay')!==-1||nl.indexOf('sauvignon')!==-1||nl.indexOf('pinot')!==-1||nl.indexOf('rioja')!==-1||nl.indexOf('malbec')!==-1)cat='wine';
+        else if(nl.indexOf('pepsi')!==-1||nl.indexOf('cola')!==-1||nl.indexOf('lemonade')!==-1||nl.indexOf('tonic')!==-1||nl.indexOf('juice')!==-1||nl.indexOf('water')!==-1||nl.indexOf('ginger')!==-1||nl.indexOf('britvic')!==-1||nl.indexOf('red bull')!==-1||nl.indexOf('7up')!==-1||nl.indexOf('schweppes')!==-1||nl.indexOf('j2o')!==-1)cat='soft_drink';
+        else cat='packaged';
+      }
+      allProducts.push({id:p.id,name:name,sku:sku,category:cat,search_keywords:p.custom_object_fields.search_keywords||''});
+    });
+    showLoading(false);document.getElementById('fd-order-section').style.display='block';renderOrder();showStatus(allProducts.length+' products available',false);
+  }).catch(function(){showLoading(false);document.getElementById('fd-order-section').style.display='block';showStatus('Could not load products. Please refresh or call 0800 587 0773.',true);});
+}
+function getSearchTerms(query){var terms=[query];var direct=brandAliases[query];if(direct)terms=terms.concat(direct);Object.keys(brandAliases).forEach(function(key){if(key!==query&&(query.indexOf(key)!==-1||key.indexOf(query)!==-1))terms=terms.concat(brandAliases[key]);});return terms.filter(function(t,i,arr){return arr.indexOf(t)===i;});}
+function matchesSearch(p,query){var terms=getSearchTerms(query);var nameL=p.name.toLowerCase();var skuL=p.sku.toLowerCase();var kwL=(p.search_keywords||'').toLowerCase();return terms.some(function(t){return nameL.indexOf(t)!==-1||skuL.indexOf(t)!==-1||kwL.indexOf(t)!==-1;});}
+function setTab(el){document.querySelectorAll('.fd-tab').forEach(function(t){t.classList.remove('active');});el.classList.add('active');activeCategory=el.getAttribute('data-cat');var query=document.getElementById('fd-search').value.trim().toLowerCase();if(query.length>0)onSearch();else if(activeCategory!=='all')showCategoryBrowse();else closeDropdown();}
+function showCategoryBrowse(){renderDropdown(allProducts.filter(function(p){return p.category===activeCategory;}));}
+function onSearch(){clearTimeout(searchTimeout);searchTimeout=setTimeout(function(){var query=document.getElementById('fd-search').value.trim().toLowerCase();if(query.length<1){if(activeCategory!=='all')showCategoryBrowse();else closeDropdown();cancelAdd();return;}renderDropdown(allProducts.filter(function(p){return matchesSearch(p,query)&&(activeCategory==='all'||p.category===activeCategory);}));},180);}
+function onSearchFocus(){var query=document.getElementById('fd-search').value.trim();if(query.length>0)onSearch();else if(activeCategory!=='all')showCategoryBrowse();}
+function renderDropdown(results){var dd=document.getElementById('fd-dropdown');if(results.length===0){dd.innerHTML='<div class="fd-dropdown-empty">No products found.</div>';}else{dd.innerHTML=results.slice(0,30).map(function(p){return'<div class="fd-dropdown-item" data-id="'+esc(p.id)+'">'+esc(p.name)+'</div>';}).join('');dd.querySelectorAll('.fd-dropdown-item').forEach(function(item){item.addEventListener('click',function(){selectProduct(item.getAttribute('data-id'));});});}dd.classList.add('open');}
+function closeDropdown(){document.getElementById('fd-dropdown').classList.remove('open');}
+function selectProduct(id){var product=allProducts.find(function(p){return p.id===id;});if(!product)return;selectedProduct=product;closeDropdown();document.getElementById('fd-search').value=product.name;document.getElementById('fd-sel-name').textContent=product.name;document.getElementById('fd-qty').value=1;document.getElementById('fd-add-row').classList.add('visible');document.getElementById('fd-qty').focus();}
+function confirmAdd(){if(!selectedProduct)return;var qty=parseInt(document.getElementById('fd-qty').value,10);if(!qty||qty<1)return;var existing=orderItems.find(function(i){return i.id===selectedProduct.id;});if(existing)existing.qty+=qty;else orderItems.push({id:selectedProduct.id,name:selectedProduct.name,sku:selectedProduct.sku,qty:qty});renderOrder();cancelAdd();showStatus(selectedProduct.name+' added to your order',false);}
+function cancelAdd(){selectedProduct=null;document.getElementById('fd-add-row').classList.remove('visible');document.getElementById('fd-search').value='';closeDropdown();}
+function renderOrder(){
+  var container=document.getElementById('fd-order-items');var count=document.getElementById('fd-order-count');count.textContent=orderItems.length;
+  if(orderItems.length===0){container.innerHTML='<div class="fd-order-empty">No products added yet. Search above to add items.</div>';document.getElementById('fd-confirm-section').style.display='none';document.getElementById('fd-summary').style.display='none';resetConfirm();return;}
+  container.innerHTML=orderItems.map(function(item,idx){return'<div class="fd-order-item"><div class="fd-oi-name">'+esc(item.name)+'</div><div class="fd-oi-qty-wrap"><button class="fd-oi-qty-btn" data-idx="'+idx+'" data-delta="-1">-</button><span class="fd-oi-qty">'+item.qty+'</span><button class="fd-oi-qty-btn" data-idx="'+idx+'" data-delta="1">+</button></div><button class="fd-oi-remove" data-idx="'+idx+'">X</button></div>';}).join('');
+  container.querySelectorAll('.fd-oi-qty-btn').forEach(function(btn){btn.addEventListener('click',function(){changeQty(parseInt(btn.getAttribute('data-idx')),parseInt(btn.getAttribute('data-delta')));});});
+  container.querySelectorAll('.fd-oi-remove').forEach(function(btn){btn.addEventListener('click',function(){removeItem(parseInt(btn.getAttribute('data-idx')));});});
+  updateSummary();document.getElementById('fd-confirm-section').style.display='block';updateSubmitButton();
+}
+function updateSummary(){
+  var panel=document.getElementById('fd-summary');
+  if(orderItems.length===0){panel.style.display='none';return;}
+  var deliveryLabel=selectedDelivery==='same_day'?'Same Day':selectedDelivery==='add_order'?'Add to Existing Order':'Next Day';
+  var dateVal=document.getElementById('fd-date').value||'Not selected';
+  var deliveryDay=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.delivery_day_||''):'';
+  panel.style.display='block';
+  panel.innerHTML='<div class="fd-summary-title">Order summary</div>'
+    +'<div class="fd-summary-row"><span class="fd-summary-label">Delivery type</span><span class="fd-summary-value">'+deliveryLabel+'</span></div>'
+    +'<div class="fd-summary-row"><span class="fd-summary-label">Delivery charge</span><span class="fd-summary-value">'+deliveryCharge()+'</span></div>'
+    +(deliveryDay&&selectedDelivery==='add_order'?'<div class="fd-summary-row"><span class="fd-summary-label">Scheduled day</span><span class="fd-summary-value">'+deliveryDay+'</span></div>':'')
+    +'<div class="fd-summary-row"><span class="fd-summary-label">Delivery date</span><span class="fd-summary-value">'+dateVal+(isOffDay?' (Off-day request)':'')+'</span></div>'
+    +'<div class="fd-summary-row"><span class="fd-summary-label">Items</span><span class="fd-summary-value">'+orderItems.length+' product'+(orderItems.length!==1?'s':'')+'</span></div>'
+    +(isOffDay?'<div class="fd-summary-row"><span class="fd-summary-label" style="color:#CC0000;">Delivery day</span><span class="fd-summary-value" style="color:#CC0000;">Off-day - review required</span></div>':'')
+    +(validatedAccount&&validatedAccount.postcode_mismatch?'<div class="fd-summary-row"><span class="fd-summary-label" style="color:#CC0000;">Postcode</span><span class="fd-summary-value" style="color:#CC0000;">Mismatch - manual review</span></div>':'');
+}
+function resetConfirm(){document.getElementById('fd-confirm-checkbox').checked=false;document.getElementById('fd-submit').disabled=true;document.getElementById('fd-submit').classList.remove('active','depot-pending');document.getElementById('fd-submit').textContent='Submit my order';}
+function changeQty(idx,delta){orderItems[idx].qty+=delta;if(orderItems[idx].qty<=0)orderItems.splice(idx,1);renderOrder();resetConfirm();}
+function removeItem(idx){orderItems.splice(idx,1);renderOrder();resetConfirm();}
+function submitOrder(){
+  if(!validateDate())return;
+  orderTimestamp=getTimestamp();
+  var btn=document.getElementById('fd-submit');btn.disabled=true;btn.classList.remove('active','depot-pending');btn.textContent='Submitting...';
+  var venueName=validatedAccount?(validatedAccount.name||''):'';
+  var accountNumber=validatedAccount?(validatedAccount.account_number||''):'';
+  var requesterName=document.getElementById('fd-name').value.trim();
+  var requesterEmail=currentUser?(currentUser.email||''):'';
+  var postcode=document.getElementById('fd-postcode').value.trim().toUpperCase();
+  var depotName=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.depot_||''):'';
+  var shipTo=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.ship_to_number||''):'';
+  var deliveryDay=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.delivery_day_||''):'';
+  var timeWindowStart=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.time_window_start||''):'';
+  var timeWindowEnd=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.time_window_end||''):'';
+  var planningGroup=accountDetailsRecord?(accountDetailsRecord.custom_object_fields.planning_group_||''):'';
+  var isDepotRequest=selectedDelivery==='add_order'&&addOrderCutoffPassed&&addOrderOverride;
+  var isPostcodeMismatch=validatedAccount&&validatedAccount.postcode_mismatch;
+  var isNonQualifying=!isQualifyingCustomer&&(selectedDelivery==='next_day'||selectedDelivery==='same_day');
+  var deliveryLabel=selectedDelivery==='same_day'?'Same Day':selectedDelivery==='add_order'?'Add to Existing Order':'Next Day';
+  var deliveryDate=document.getElementById('fd-date').value||'Not specified';
+  var specialInstructions=document.getElementById('fd-instructions').value.trim();
+  var bulletLines=orderItems.map(function(item){return'- '+item.name+' x '+item.qty;}).join('\n');
+  var csvHeader='Account_Number,Customer_Name,Requester_Name,Delivery_Postcode,Depot,Ship_To,Delivery_Type,Delivery_Day,Delivery_Date,Time_Window,Delivery_Charge,Order_Timestamp,Product_SKU,Product_Name,Quantity';
+  var csvRows=orderItems.map(function(item){return[accountNumber,'"'+venueName+'"','"'+requesterName+'"',postcode,depotName,shipTo,deliveryLabel,deliveryDay,deliveryDate,timeWindowStart.substring(0,5)+(timeWindowEnd?'-'+timeWindowEnd.substring(0,5):''),deliveryChargeCSV(),'"'+orderTimestamp+'"',item.sku||'','"'+item.name+'"',item.qty].join(',');}).join('\n');
+  var greeting=venueName?'Hi '+venueName+',':'Hi,';
+  var publicNote=greeting+'\n\nYour Fast Delivery order has been received.\n\n'
+    +'━━━━━━━━━━━━━━━━━━━━━━━━\n'
+    +'Delivery type:   '+deliveryLabel+' ('+deliveryCharge()+')\n'
+    +'Delivery date:   '+deliveryDate+(isOffDay?' — off-day request, subject to review':'')+'\n'
+    +'Submitted by:    '+requesterName+'\n'
+    +'━━━━━━━━━━━━━━━━━━━━━━━━\n\n'
+    +'Items ordered:\n'+orderItems.map(function(item){return'  • '+item.name+' — qty '+item.qty;}).join('\n')+'\n\n'
+    +(specialInstructions?'Special instructions:\n  '+specialInstructions+'\n\n':'')
+    +(isOffDay?'Please note: This is an off-day delivery request. It is subject to depot review and approval before it can be confirmed. We will be in touch.\n\n':'')
+    +(isDepotRequest?'Please note: The cut-off time has passed. A depot availability check has been raised.\n\n':'')
+    +(isNonQualifying?'Please note: Same Day and Next Day Fast Delivery is currently available to selected customers only. Our team will be in touch to advise.\n\n':'')
+    +'You will receive an email confirmation shortly.\n'
+    +'To make changes, reply to that email or continue this conversation in chat.\n'
+    +'If urgent, call us on 0800 587 0773.';
+  var internalNote='FAST DELIVERY ORDER - ACTION REQUIRED\n\n'
+    +(isDepotRequest?'ADD TO ORDER - CUT-OFF PASSED - DEPOT AVAILABILITY CHECK NEEDED\n\n':'')
+    +(isOffDay?'OFF-DAY DELIVERY REQUEST - DEPOT REVIEW AND APPROVAL REQUIRED\n\n':'')
+    +(isPostcodeMismatch?'FLAG: POSTCODE MISMATCH - MANUAL REVIEW REQUIRED\n\n':'')
+    +(isNonQualifying?'FLAG: NON-QUALIFYING CUSTOMER - SAME DAY / NEXT DAY NOT YET AVAILABLE FOR THIS ACCOUNT\n\n':'')
+    +'Venue: '+venueName+'\nAccount: '+accountNumber+'\nRequested by: '+requesterName+'\nPostcode: '+postcode
+    +'\nDepot: '+depotName+(shipTo?'\nShip-to: '+shipTo:'')+(planningGroup?'\nPlanning group: '+planningGroup:'')
+    +'\nDelivery type: '+deliveryLabel+'\nDelivery charge: '+deliveryCharge()
+    +'\nScheduled delivery day: '+(deliveryDay||'Not set')+'\nRequested date: '+deliveryDate+(isOffDay?' (OFF-DAY)':'')
+    +(timeWindowStart?'\nTime window: '+timeWindowStart.substring(0,5)+(timeWindowEnd?' - '+timeWindowEnd.substring(0,5):''):'')
+    +'\nOrder submitted: '+orderTimestamp+(specialInstructions?'\nSpecial instructions: '+specialInstructions:'')
+    +'\n\nItems ordered:\n'+bulletLines
+    +'\n\nNext steps:\n'
+    +(isOffDay?'1. Contact depot ('+(planningGroup||depotName)+') to confirm off-day delivery availability\n2. Confirm with customer before processing\n':'')
+    +(isDepotRequest?'1. Contact depot ('+(planningGroup||depotName)+') to check availability for next delivery\n2. Confirm with customer before processing\n':'')
+    +(isNonQualifying?'1. Verify whether this account is eligible for Same Day / Next Day Fast Delivery\n2. Contact customer to advise\n':'')
+    +((!isOffDay&&!isDepotRequest&&isQualifyingCustomer)?'1. Check availability at '+depotName+' depot\n2. Confirm payment with the credit team\n3. Pass to the depot planner to schedule delivery\n':'')
+    +'\nUpload reference:\n'+csvHeader+'\n'+csvRows;
+  var payload={request:{requester:{name:requesterName,email:requesterEmail},subject:'Fast Delivery Order - '+(venueName||accountNumber),comment:{body:publicNote+'\n\n---INTERNAL---\n\n'+internalNote},ticket_form_id:TICKET_FORM_ID,custom_fields:[{id:FIELD_DELIVERY_TYPE,value:selectedDelivery==='same_day'?'fd_same_day':'fd_next_day'},{id:FIELD_DELIVERY_DATE,value:deliveryDate},{id:FIELD_SPECIAL_INSTRUCTIONS,value:specialInstructions||''}]}};
+  fetch('https://'+SUBDOMAIN+'.zendesk.com/api/v2/requests.json',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    if(data.request&&data.request.id){
+      document.getElementById('fd-product-section').style.display='none';
+      document.getElementById('fd-order-section').style.display='none';
+      document.getElementById('fd-confirm-section').style.display='none';
+      document.getElementById('fd-summary').style.display='none';
+      document.getElementById('fd-account-panel').style.display='none';
+      document.getElementById('fd-delivery-panel').style.display='none';
+      var confItems=orderItems.map(function(item){return'• '+item.name+' — qty '+item.qty;}).join('\n');
+      document.getElementById('fd-conf-items').textContent=confItems;
+      document.getElementById('fd-conf-ref').textContent='Ticket #'+data.request.id+' | Submitted: '+orderTimestamp;
+      var iconEl=document.getElementById('fd-conf-icon');var titleEl=document.getElementById('fd-conf-title');var msgEl=document.getElementById('fd-conf-msg');
+      if(isDepotRequest){iconEl.className='fd-conf-icon pending';iconEl.textContent='!';titleEl.className='fd-conf-title pending';titleEl.textContent='Depot check requested';msgEl.innerHTML='The cut-off time has passed. A request has been raised to check depot availability.<br><br>You will receive an email confirmation shortly. To make changes, reply to that email or continue this conversation in chat. If urgent, call us on <strong>0800 587 0773</strong>.';}
+      else if(isOffDay){iconEl.className='fd-conf-icon pending';iconEl.textContent='!';titleEl.className='fd-conf-title pending';titleEl.textContent='Off-day request received';msgEl.innerHTML='Your order has been received. As this is an off-day delivery request it is subject to review and approval by the depot.<br><br>You will receive an email confirmation shortly. To make changes, reply to that email or continue this conversation in chat. If urgent, call us on <strong>0800 587 0773</strong>.';}
+      else{iconEl.className='fd-conf-icon';iconEl.textContent='OK';titleEl.className='fd-conf-title';titleEl.textContent='Order received';msgEl.innerHTML='Your Fast Delivery order has been received and is being processed by our team.<br><br>You will receive an email confirmation shortly. To make changes, reply to that email or continue this conversation in chat. If urgent, call us on <strong>0800 587 0773</strong>';}
+      document.getElementById('fd-confirmation').style.display='block';
+      if(countdownInterval)clearInterval(countdownInterval);
+    }else{
+      btn.disabled=false;btn.classList.add('active');btn.textContent='Submit my order';
+      showStatus('Could not submit your order. Please try again or call 0800 587 0773.',true);
+    }
+  }).catch(function(){btn.disabled=false;btn.classList.add('active');btn.textContent='Submit my order';showStatus('Could not submit your order. Please try again or call 0800 587 0773.',true);});
+}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function showLoading(show){document.getElementById('fd-loading').style.display=show?'block':'none';}
+function showStatus(msg,isWarning){var bar=document.getElementById('fd-status-bar');bar.innerHTML=msg;bar.className='fd-status-bar visible'+(isWarning?' warning':'');if(!isWarning)setTimeout(function(){bar.className='fd-status-bar';},4000);}
+})();
+</script>
+</body>
+</html>
